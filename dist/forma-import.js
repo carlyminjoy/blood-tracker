@@ -22,7 +22,7 @@
     return m[1]&&m[1]!=='='?{value:+m[2],qualifier:m[1]}:{value:+m[2]};
   }
   function parseRange(raw){
-    const s=String(raw??'').trim().replace(/^\((.*)\)$/,'$1').trim();
+    const s=String(raw??'').trim().replace(/^\((.*)\)$/,'$1').trim().replace(/^below\s+/i,'< ').replace(/^above\s+/i,'> ').replace(/^over\s+/i,'> ');
     if(!s)return {};
     const m=s.match(/^(\d+(?:\.\d+)?|\.\d+)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?|\.\d+)$/i);
     if(m)return {low:m[1],high:m[2]};
@@ -96,12 +96,23 @@
     const rows=[],seen=new Set();
     for(const rawLine of raw.split(/[\r\n]+/)){
       let line=rawLine.trim().replace(/\|/g,' ').replace(/\s+/g,' ').replace(/\(([HL])\)/gi,' $1 ');
+      const differential=line.match(/^(Neutrophils|Lymphocytes|Monocytes|Eosinophils|Basophils)\s+(\d+(?:\.\d+)?)\s*%\s+(?=\d)/i);
+      if(differential){const row={...blank(),marker:'lab:'+differential[1].toLowerCase()+':percent',value:differential[2],unit:'%'};const key=JSON.stringify(row);if(!seen.has(key)){seen.add(key);rows.push(row);}}
+      line=line.replace(/^(Haematocrit +[0-9.]+) +(.*)$/i,'$1 L/L $2')
+        .replace(/^(Total\/HDL ratio)\*+ +([0-9.]+)$/i,'$1 $2 ratio');
+      line=line.replace(/x?10\^?(9|12)\s*\/L/gi,'10^$1/L')
+        .replace(/^(Neutrophils|Lymphocytes|Monocytes|Eosinophils|Basophils)\s+\d+(?:\.\d+)?\s*%\s+/i,'$1 ')
+        
+        .replace(/^(Mean Platelet Volume\s+[\d.]+\s+fL)$/i,'$1 ')
+        .replace(/\s+random\s+(?=\()/i,' ')
+        .replace(/^Glucose\s+/i,/SERUM CHEMISTRY - RANDOM/i.test(raw)?'Random glucose ':'Glucose ');
       line=line.replace(/^Blood HbA1c\s+(\d+(?:\.\d+)?)\s*%\s+\d{2}\/\d{2}\/\d{4}.*$/i,'HbA1c $1 %')
         .replace(/^HbA1c Fraction\s+(?=\d)/i,'HbA1c ').replace(/^Vitamin D3\s+/i,'Vitamin D ')
         .replace(/^Glucose\s+(\d+(?:\.\d+)?)\s+mmol\/L\s+fasting\b/i,'Fasting glucose $1 mmol/L')
         .replace(/^LDL\s*\(calculated\)\s*\*?\s*/i,'LDL ')
         .replace(/\((\s*(?:[<>]=?\s*)?\d[\d.\s–-]*)\)\s+[=|~]+$/,'($1)');
-      if(/high\s+risk/i.test(raw)&&/^(?:Total Cholesterol|HDL|LDL|Triglycerides)\b/i.test(line))line=line.replace(/\s*\((?:below|above)\b.*$/i,'');
+      if(/high\s+risk/i.test(raw)&&/^(?:Total Cholesterol|HDL|LDL|Non-HDL cholesterol|Triglycerides)\b/i.test(line))line=line.replace(/\s*\((?:below|above)\b.*$/i,'');
+      line=line.replace(/^(Non-HDL cholesterol)\*+/i,'$1');
       const hit=aliases.find(({a})=>line.toLowerCase().startsWith(a.toLowerCase())&&/^[\s:=<>≤≥]/.test(line.slice(a.length)));
       if(!hit){
         if(/^(?:date|time|lab no|collected|reported|page|age|phone|fax|in SI units|target|printed|requested|dob)\b/i.test(line))continue;
@@ -121,7 +132,7 @@
         const row={...blank(),marker:lookup(name)?.id||name,value:g[2].trim(),unit:g[3],referenceText:g[4]||'',...(parseRange(g[4])||{})};
         const fingerprint=JSON.stringify(row);if(!seen.has(fingerprint)){seen.add(fingerprint);rows.push(row);}continue;
       }
-      const val=line.slice(hit.a.length).match(/^[ :]*((?:<=|>=|<|>|≤|≥|=)?\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)\s*(?:[HL]\b\s*)?(.+)$/i);
+      const val=line.slice(hit.a.length).match(/^[ :]*((?:<=|>=|<|>|≤|≥|=)?\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)\s*(?:[HL]\s+)?(.+)$/i);
       if(!val||!parseValue(val[1]))continue;
       const rest=val[2].trim();
       let unit,interval;
@@ -129,8 +140,9 @@
       if(before){interval=before[1];unit=before[2];}else {const after=rest.match(/^([^\s()]+)(?:\s+(.*))?$/);if(!after)continue;unit=after[1];interval=after[2];}
       if(!C().acceptsUnit(hit.m.id,unit))continue;
       const bounds=parseRange((interval||'').replace(/^[HL]\b\s*/i,''));
-      if(bounds===null)continue;
-      const r={...blank(),marker:hit.m.id,value:val[1].trim(),unit,...bounds};
+      // Preserve a verified result even when reference prose is not a numerical interval.
+
+      const r={...blank(),marker:hit.m.id==='crp'&&/HIGH SENSITIVITY C-REACTIVE/i.test(raw)?'lab:hscrp':hit.m.id,value:val[1].trim(),unit,...(bounds||{}),...(bounds===null?{referenceText:interval}:{})};
       const key=JSON.stringify(r);if(!seen.has(key)){rows.push(r);seen.add(key);}
       
     }

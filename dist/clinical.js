@@ -36,7 +36,7 @@ function marker(id,name,unit,aliases,description,otherUnits=[],kind='blood') {
  return {id,name,unit,aliases,description,otherUnits,kind,categories:categories.filter(c=>c.markers.includes(id)).map(c=>c.id)};
 }
 const markers=[
- marker('ferritin','Ferritin','µg/L',['Serum ferritin','Ferritin (serum)'],'A measure of stored iron. Infection or inflammation can raise ferritin.',['ng/mL']),
+ marker('ferritin','Ferritin','µg/L',['Serum ferritin','Ferritin (serum)','Serum Ferritin Assay'],'A measure of stored iron. Infection or inflammation can raise ferritin.',['ng/mL']),
  marker('haemoglobin','Haemoglobin','g/L',['Hemoglobin','HB','HGB'],'The oxygen-carrying protein in red blood cells.'),
  marker('tsat','Transferrin saturation','%',['TSAT','Transferrin sat','Iron saturation'],'The proportion of transferrin carrying iron.'),
  marker('mcv','Mean cell volume','fL',['MCV','Mean corpuscular volume'],'Average red blood cell size. Interpret alongside haemoglobin and iron studies.'),
@@ -51,7 +51,7 @@ const markers=[
  marker('b12','Vitamin B12','pmol/L',['Total B12','B12','Cobalamin','Serum vitamin B12'],'Total vitamin B12 is used to investigate nerve and red blood cell health.'),
  marker('folate','Serum folate','nmol/L',['Folate','Folate serum'],'Serum folate reflects recent folate availability for cell growth.'),
  marker('alt','ALT','U/L',['Alanine aminotransferase','Alanine transaminase','SGPT'],'An enzyme that can rise with liver cell injury.',['IU/L']),
- marker('ggt','GGT','U/L',['Gamma-glutamyl transferase','Gamma glutamyltransferase','Gamma GT','Gamma-glutamyl transpeptidase'],'An enzyme interpreted alongside the rest of the liver panel.',['IU/L']),
+ marker('ggt','GGT','U/L',['Gamma-glutamyl transferase','Gamma glutamyltransferase','Gamma GT','Gamma G.T.','Gamma-glutamyl transpeptidase'],'An enzyme interpreted alongside the rest of the liver panel.',['IU/L']),
  marker('ast','AST','U/L',['Aspartate aminotransferase','Aspartate transaminase','SGOT'],'An enzyme found in liver and muscle. Several conditions can affect it.',['IU/L']),
  marker('sleep','Sleep duration','h',['Sleep','Sleep hours','Hours slept','Total sleep'],'Device-estimated sleep duration for the recorded day. The guideline shown is for adults aged 18–64.',['hours','hrs','hr'],'wearable'),
  marker('hrv','Overnight HRV','ms',['HRV','Heart rate variability','Nightly HRV'],'Beat-to-beat variation is most informative against your own baseline.',['milliseconds'],'wearable'),
@@ -70,6 +70,42 @@ markers.at(-1).categories=['recovery'];
 markers.push(marker("remSleepPercent","REM sleep proportion","%",["REM sleep percent"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
 categories.find(c=>c.id==='recovery').markers.push("remSleepPercent");
 markers.at(-1).categories=['recovery'];
+const additionalMarkers=[
+ ['platelets','Platelets','10^9/L',['Platelet count','PLT'],'Cells involved in blood clotting.'],
+ ['mpv','Mean platelet volume','fL',['MPV'],'Average platelet size.'],
+ ['tibc','Total iron binding capacity','µmol/L',['TIBC','Transferrin IBC'],'The capacity of blood proteins to bind iron.'],
+ ['iron','Iron','µmol/L',['Serum iron'],'Circulating iron; varies with collection timing.'],
+ ['rbc','Red blood cell count','10^12/L',['RBC','RCC','Red cell count'],'Number of circulating red blood cells.'],
+ ['haematocrit','Haematocrit','L/L',['Hematocrit','HCT','PCV'],'Fraction of blood volume occupied by red cells.'],
+ ['mch','MCH','pg',['Mean cell haemoglobin'],'Average haemoglobin per red cell.'],
+ ['mchc','MCHC','g/L',['Mean cell haemoglobin concentration'],'Haemoglobin concentration within red cells.'],
+ ['rdw','RDW','%',['Red cell distribution width','Red Cell Dist. Width'],'Variation in red blood cell size.'],
+ ['magnesium','Magnesium','mmol/L',['Mg','Serum magnesium'],'Magnesium measured in serum or plasma.'],
+ ['rbcMagnesium','Red blood cell magnesium','mmol/L',['RBC magnesium','Magnesium RBC'],'Magnesium measured inside red cells; distinct from serum magnesium.'],
+ ['albumin','Albumin','g/L',['Alb','Serum albumin'],'A major circulating protein influenced by hydration and inflammation.'],
+ ['ck','Creatine kinase','U/L',['CK','Serum Creatine Kinase (CK)'],'An enzyme that can rise after muscle activity or injury.'],
+ ['sodium','Sodium','mmol/L',['Na'],'An electrolyte involved in fluid balance.'],
+ ['potassium','Potassium','mmol/L',['K','Potass.'],'An electrolyte involved in nerve and muscle function.'],
+ ['calcium','Calcium','mmol/L',['Ca','Total calcium'],'Total blood calcium; distinct from albumin-adjusted calcium.'],
+ ['tsh','TSH','mIU/L',['Thyroid stimulating hormone'],'A hormone used to assess thyroid function.'],
+ ['apob','Apolipoprotein B','g/L',['ApoB','Apo B'],'Reflects the number of atherogenic lipoprotein particles.'],
+ ['hscrp','High-sensitivity CRP','mg/L',['hsCRP','hs-CRP','High sensitivity C reactive protein'],'CRP measured using a high-sensitivity assay.'],
+ ['insulin','Insulin','mIU/L',['Fasting insulin'],'A hormone regulating blood glucose; fasting status matters.'],
+ ['shbg','Sex hormone binding globulin','nmol/L',['SHBG'],'A protein binding circulating sex hormones.'],
+ ['testosterone','Testosterone','nmol/L',['Total testosterone'],'A sex hormone interpreted with sex, age and collection time.'],
+ ['freeTestosterone','Free testosterone','pmol/L',['Calculated free testosterone'],'The unbound fraction of testosterone.'],
+ ['dheas','DHEAS','µmol/L',['DHEA-S','DHEA sulphate'],'An adrenal androgen; varies with age and sex.'],
+ ['cortisol','Cortisol','nmol/L',['Serum cortisol'],'An adrenal hormone with a strong daily rhythm.'],
+ ['progesterone','Progesterone','nmol/L',[],'A reproductive hormone that varies with menstrual phase.'],
+ ['oestradiol','Oestradiol','pmol/L',['Estradiol','E2'],'An oestrogen that varies with menstrual phase and life stage.'],
+ ['wbc','White blood cell count','10^9/L',['WBC','WCC','White cell count'],'Total circulating white blood cells.'],
+ ...['neutrophils','basophils','eosinophils','lymphocytes','monocytes'].map(id=>[id,id[0].toUpperCase()+id.slice(1),'10^9/L',[],'An absolute count of this white blood cell type.'])
+];
+for(const [id,name,unit,aliases,description] of additionalMarkers)markers.push(marker('lab:'+id,name,unit,aliases,description));
+
+
+for(const [id,name,unit,aliases,description] of [["esr", "Erythrocyte sedimentation rate", "mm/hr", ["ESR"], "Rate of red-cell settling."], ["nonHdl", "Non-HDL cholesterol", "mmol/L", ["Non-HDL cholesterol*", "Non HDL cholesterol"], "Total cholesterol less HDL."], ["cholesterolRatio", "Total/HDL cholesterol ratio", "ratio", ["Total/HDL ratio"], "Ratio of total cholesterol to HDL."], ["chloride", "Chloride", "mmol/L", ["Cl"], "A blood electrolyte."], ["bicarbonate", "Bicarbonate", "mmol/L", ["HCO3", "Bicarb"], "A measure related to acid-base balance."], ["anionGap", "Anion gap", "mmol/L", ["Other Anions"], "A calculated electrolyte difference."], ["randomGlucose", "Random glucose", "mmol/L", ["Glucose random"], "Glucose without a fasting requirement."], ["urea", "Urea", "mmol/L", [], "A product of protein metabolism."], ["creatinine", "Creatinine", "\u00b5mol/L", ["Creat"], "Used to assess kidney filtration."], ["egfr", "eGFR", "mL/min", ["Estimated glomerular filtration rate"], "Estimated kidney filtration; preserve the reported unit."], ["urate", "Urate", "mmol/L", ["Uric Acid"], "A product of purine metabolism."], ["bilirubin", "Total bilirubin", "\u00b5mol/L", ["T.Bili", "Bilirubin"], "A breakdown product of haemoglobin."], ["alp", "Alkaline phosphatase", "U/L", ["Alk. Phos.", "ALP"], "An enzyme found in liver and bone."], ["ldh", "Lactate dehydrogenase", "U/L", ["LD", "LDH"], "An enzyme found in many tissues."], ["adjustedCalcium", "Adjusted calcium", "mmol/L", ["Adjusted for Albumin", "Corrected calcium"], "Calcium adjusted for albumin."], ["phosphate", "Phosphate", "mmol/L", ["Phos", "Phosphorus"], "An electrolyte involved in bone and energy metabolism."], ["totalProtein", "Total protein", "g/L", ["T.Prot"], "Combined circulating proteins."], ["globulin", "Globulin", "g/L", ["Globulins"], "A group of circulating proteins."], ["troponinIHsBeckman", "High-sensitivity troponin I (Beckman)", "ng/L", ["Troponin I hs-Beckman"], "Assay-specific cardiac troponin I; compare using the same method."]])markers.push(marker('lab:'+id,name,unit,aliases,description));
+for(const id of ['neutrophils','lymphocytes','monocytes','eosinophils','basophils'])markers.push(marker('lab:'+id+':percent',id[0].toUpperCase()+id.slice(1)+' percentage','%',[id+' percent'],'Percentage of white blood cells of this type.'));
 const markerMap=new Map(markers.map(m=>[m.id,m]));
 const normName=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const names=new Map(markers.flatMap(m=>[m.id,m.name,...m.aliases].map(n=>[normName(n),m])));
@@ -208,10 +244,11 @@ function reportProse(name,unit=''){
  return /\b(?:reported|collected|printed|requested|birth|DOB|provider|address|accession|medicare|telephone|patient name|lab no|specimen no)\b/i.test(s)
    || /\b(?:female|male)\b.*\b(?:years?|yrs?)\b/i.test(s)
    || /\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/.test(s)
-   || /\b(?:risk exceeds|absolute risk of|risk of .+ events|clinical interpretation|repeat testing|recommend(?:ed|ation)?|consult your|consistent with|may indicate)\b/i.test(s)
+   || /\b(?:can identify|risk subgroup|risk exceeds|absolute risk of|risk of .+ events|clinical interpretation|repeat testing|recommend(?:ed|ation)?|consult your|consistent with|may indicate)\b/i.test(s)
    || (/\b(?:risk|event|follow.up)\b/i.test(s)&&/^(?:years?|months?|weeks?)\.?$/i.test(unit));
 }
 const api={summaryByMarker,formatValue,reportProse,markers,categories,actions,sources,methodology,assess,categoryResult,recommendations,matchMarker,acceptsUnit,latestByMarker};
 if(typeof window!=='undefined') window.VitalClinical=api;
 if(typeof module!=='undefined') module.exports=api;
 })();
+

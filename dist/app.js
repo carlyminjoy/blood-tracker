@@ -96,17 +96,23 @@ function resolveBloodName(label){
  return known?{id:known.id,name:known.name}:bloodAliases.get(markerNameKey(label));
 }
 function normaliseBloodRecord(record){
- const label=String(record.markerName||record.marker||'').replace(/^lab:/,'').trim();
- const exact=resolveBloodName(label)||resolveBloodName(String(record.marker||'').replace(/^lab:/,''));
+ const label=String(record.markerName||record.marker||'').replace(/^lab:/,'').replace(/\s*\(%\)$/, '').trim();
+ const exact=resolveBloodName(label)||resolveBloodName(record.marker)||resolveBloodName(String(record.marker||'').replace(/^lab:/,''));
  // Only remove a purely numerical suffix when its prefix is a recognised marker.
  // Digits inside B12, HbA1c, Free T4 and other meaningful names are retained.
- const suffix=label.match(/^(.*?)\s+([<>≤≥=+\-\d.\s–—]+)$/);
+ const suffix=label.match(/^(.*?)\s+([<>≤≥=+\-\d.\s–—()HL]+)$/i);
  const repaired=!exact&&suffix?resolveBloodName(suffix[1]):null;
  const match=exact||repaired;
  const name=match?.name||label.normalize('NFKC').replace(/\s+/g,' ');
- const marker=match?.id||'lab:'+markerNameKey(name);
+ // Differential percentages and absolute counts are distinct measurements.
+ const percentage=/^(basophils|eosinophils|lymphocytes|monocytes|neutrophils)$/i.test(name)&&String(record.unit).trim()==='%';
+ const base=match?.id||'lab:'+markerNameKey(name);
+ const marker=base+(percentage&&!base.endsWith(':percent')?':percent':'');
  const changed=marker!==record.marker||name!==record.markerName;
- return {...record,marker,markerName:name,
+ const definition=C.matchMarker(marker);
+ const unit=definition&&C.acceptsUnit(marker,record.unit)?definition.unit:record.unit;
+ return {...record,marker,unit,markerName:definition?.name||name+(percentage?' (%)':''),
+   ...(unit!==record.unit?{originalUnit:record.originalUnit||record.unit}:{}),
    ...(changed?{originalMarker:record.originalMarker||record.marker,originalMarkerName:record.originalMarkerName||label}:{}),
    ...(repaired?{markerNeedsReview:true}:{})
  };
@@ -374,3 +380,4 @@ document.getElementById('profile').addEventListener('click',workspace);window.ad
 window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){try{const update=JSON.parse(e.newValue);if(update.real&&update.examplePlan){normaliseWorkspaceBlood(update.real);state=update;if(dialog.open)dialog.close();render()}}catch{}}});
 render();
 })();
+
