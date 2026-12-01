@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const LIMIT = 32 * 1024 * 1024;
-  const columns = {date:'Date', sleepHours:'Sleep (h)', hrv:'HRV (ms)', steps:'Steps', restingHR:'Resting HR (bpm)'};
+  const columns = {date:'Date', sleepHours:'Sleep (h)', hrv:'HRV (ms)', steps:'Steps', restingHR:'Resting HR (bpm)',deepSleepHours:'Deep sleep (h)',remSleepHours:'REM sleep (h)',deepSleepPercent:'Deep sleep (%)',remSleepPercent:'REM sleep (%)'};
   function validDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const d = new Date(value+'T12:00:00Z');
@@ -37,6 +37,14 @@
         const total=stages.reduce((s,n)=>s+n,0);
         if (total>0 && total<=86400) row.sleepHours=total/3600;
       }
+    }
+    for (const stage of ['deep','rem']) {
+      set(stage+'SleepHours',[stage+'sleephours'],0,24);
+      if(row[stage+'SleepHours']==null)set(stage+'SleepHours',[stage+'sleepseconds',stage+'sleeptimeinseconds'],0,86400,3600);
+      set(stage+'SleepPercent',[stage+'sleeppercent',stage+'sleepproportion',stage+'sleeppercentage'],0,100);
+      const hours=row[stage+'SleepHours'];
+      if(row.sleepHours>0 && hours!=null && hours<=row.sleepHours && row[stage+'SleepPercent']==null)row[stage+'SleepPercent']=100*hours/row.sleepHours;
+      if(hours!=null && row.sleepHours!=null && hours>row.sleepHours)delete row[stage+'SleepHours'];
     }
     return Object.keys(row).length>1 ? row : null;
   }
@@ -138,7 +146,7 @@
     q('.fw-close').onclick=()=>dlg.close();
     dlg.addEventListener('close',()=>{generation++;dlg.remove();});
     q('.fw-template').onclick=()=>{
-      const url=URL.createObjectURL(new Blob(['date,steps,sleepHours,hrv,restingHR\r\n'],{type:'text/csv'})), a=document.createElement('a');
+      const url=URL.createObjectURL(new Blob(['date,steps,sleepHours,hrv,restingHR,deepSleepHours,remSleepHours,deepSleepPercent,remSleepPercent\r\n'],{type:'text/csv'})), a=document.createElement('a');
       a.href=url;a.download='forma-wearable-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     };
     async function read(files) {
@@ -163,7 +171,7 @@
         const body=table.createTBody();
         for(const row of rows.slice(-5).reverse()){
           const tr=body.insertRow();
-          for(const key of Object.keys(columns)) tr.insertCell().textContent=row[key]===undefined?'—':typeof row[key]==='number'?row[key].toLocaleString('en-AU',{maximumFractionDigits:2}):row[key];
+          for(const key of Object.keys(columns)) tr.insertCell().textContent=row[key]===undefined?'—':typeof row[key]==='number'?row[key].toLocaleString('en-AU',{maximumFractionDigits:1}):row[key];
         }
         preview.append(table);save.disabled=false;save.textContent='Import '+rows.length+(rows.length===1?' day':' days');
       } catch(e){if(ticket===generation) msg.textContent=e.message || 'Unable to read this export.';}

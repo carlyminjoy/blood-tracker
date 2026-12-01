@@ -58,6 +58,18 @@ const markers=[
  marker('steps','Daily steps','steps',['Steps','Step count','Total steps'],'A daily movement count. Track changes alongside your own routine.',[],'wearable'),
  marker('restingHR','Resting heart rate','bpm',['RHR','Resting HR','Resting pulse'],'A wearable estimate that can shift with illness, sleep and other factors.',['beats/min'],'wearable')
 ];
+markers.push(marker("deepSleep","Deep sleep duration","h",["Deep sleep hours"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
+categories.find(c=>c.id==='recovery').markers.push("deepSleep");
+markers.at(-1).categories=['recovery'];
+markers.push(marker("remSleep","REM sleep duration","h",["REM sleep hours"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
+categories.find(c=>c.id==='recovery').markers.push("remSleep");
+markers.at(-1).categories=['recovery'];
+markers.push(marker("deepSleepPercent","Deep sleep proportion","%",["Deep sleep percent"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
+categories.find(c=>c.id==='recovery').markers.push("deepSleepPercent");
+markers.at(-1).categories=['recovery'];
+markers.push(marker("remSleepPercent","REM sleep proportion","%",["REM sleep percent"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
+categories.find(c=>c.id==='recovery').markers.push("remSleepPercent");
+markers.at(-1).categories=['recovery'];
 const markerMap=new Map(markers.map(m=>[m.id,m]));
 const normName=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const names=new Map(markers.flatMap(m=>[m.id,m.name,...m.aliases].map(n=>[normName(n),m])));
@@ -120,14 +132,45 @@ function latestByMarker(records){
  }
  return latest;
 }
-function categoryResult(id,records){
- const cat=categories.find(c=>c.id===id),latest=latestByMarker(records);
+
+const rollingMarkers=new Set(['sleep','hrv','restingHR','deepSleep','remSleep','deepSleepPercent','remSleepPercent']);
+function todayInBrisbane(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const get=type=>parts.find(p=>p.type===type).value;
+ return get('year')+'-'+get('month')+'-'+get('day');
+}
+function summaryByMarker(records,endDate=todayInBrisbane()){
+ const latest=latestByMarker(records),end=new Date(endDate+'T00:00:00Z');
+ if(!Number.isFinite(+end)||end.toISOString().slice(0,10)!==endDate)throw Error('Invalid summary date');
+ const start=new Date(end);start.setUTCDate(start.getUTCDate()-6);
+ const startDate=start.toISOString().slice(0,10);
+ for(const id of rollingMarkers){
+  latest.delete(id);
+  const days=new Map(),m=markerMap.get(id);
+  for(const r of records||[]){
+   if(!r||r.marker!==id||typeof r.date!=='string'||r.date<startDate||r.date>endDate||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))continue;
+   const date=new Date(r.date+'T00:00:00Z'),value=valueOf(r.value);
+   if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==r.date||value===null||value<0||!acceptsUnit(id,r.unit)||(r.qualifier&&r.qualifier!=='=')||(r.comparator&&r.comparator!=='='))continue;
+   if((m.unit==='h'&&value>24)||(m.unit==='%'&&value>100)||(id==='restingHR'&&value===0))continue;
+   days.set(r.date,value);
+  }
+  if(days.size)latest.set(id,{marker:id,value:[...days.values()].reduce((a,b)=>a+b,0)/days.size,unit:m.unit,date:endDate,averageDays:days.size,averageStart:startDate,report:'Seven-day average'});
+ }
+ return latest;
+}
+function formatValue(record){
+ const value=valueOf(record?.value);
+ return value!==null&&markerMap.get(record.marker)?.kind==='wearable'?value.toFixed(1):String(record?.value??'');
+}
+
+function categoryResult(id,records,endDate){
+ const cat=categories.find(c=>c.id===id),latest=summaryByMarker(records,endDate);
  const rows=(cat?.markers||[]).map(id=>{const record=latest.get(id)||null;return {marker:markerMap.get(id),record,assessment:assess(record)};});
  const total=rows.filter(r=>r.assessment.scored).length,within=rows.filter(r=>r.assessment.status==='in').length;
  return {score:total?Math.round(100*within/total):null,within,total,available:rows.filter(r=>r.record).length,expected:rows.length,rows};
 }
 const methodology={
- category:'A category score is the percentage of its scorable latest measurements within their displayed ranges. Each marker has equal weight. Missing and trend-only values are excluded. Results may have different collection dates. The score is a descriptive summary and has no validated clinical or performance interpretation.',
+ category:'A category score is the percentage of its scorable latest measurements within their displayed ranges. Sleep and heart-rate metrics use seven-day daily averages ending today in Brisbane, excluding missing days. Each marker has equal weight. Missing and trend-only values are excluded. Results may have different collection dates. The score is a descriptive summary and has no validated clinical or performance interpretation.',
  ranges:'Use the interval and unit on the original report first. When a report omits its range, Forma uses a cited adult reference interval, population screening comparator or decision threshold. Sex-specific comparisons in this personal workspace use adult female values. Lipid screening limits do not establish individual treatment targets. Unmatched units or missing intervals stay unscored. A single decision threshold only flags results in the direction it supports. Sleep guidance applies to adults aged 18–64.',
  relevance:'3/3 means the latest marker directly matches the action, 2/3 means the link is indirect, and 1/3 means a general habit associated with an in-range marker. Relevance is an app rule about fit to a measurement.',
  evidence:'3/3 means pooled randomised evidence directly supports the stated outcome. 2/3 means practice guidance or indirect intervention evidence. 1/3 means limited evidence or low-certainty guidance. Evidence scores are editorial, distinct from formal GRADE certainty and clinical urgency.'
@@ -144,8 +187,8 @@ const actions=[
  {id:'b-vitamin-review',category:'nutrients',title:'Discuss your B-vitamin result',description:'Bring your supplement list and usual food intake to a clinical review. Ask whether diet, absorption or another factor could explain the result.',targets:['folate','b12'],directions:['low','high'],evidence:2,evidenceNote:'Vitamin B deficiencies can have dietary and medical causes. Management depends on the underlying cause.',sources:['bVitamins','lab']},
  {id:'liver-review',category:'liver',title:'Review your liver panel',description:'Bring your report and list of medicines and supplements to your GP. Ask what the pattern means and whether follow-up tests are appropriate.',targets:['alt','ggt','ast'],directions:['high','low'],evidence:2,evidenceNote:'Healthdirect advises reviewing abnormal liver test results with a doctor who can interpret the pattern and recommend follow-up.',sources:['liver']}
 ];
-function recommendations(records){
- const latest=latestByMarker(records);
+function recommendations(records,endDate){
+ const latest=summaryByMarker(records,endDate);
  return actions.flatMap(action=>{
   const available=action.targets.filter(id=>latest.has(id)).map(id=>({id,record:latest.get(id),status:assess(latest.get(id)).status}));
   const matches=available.filter(r=>action.directions.includes(r.status));
@@ -155,7 +198,7 @@ function recommendations(records){
   if(action.id==='iron-food'&&available.some(r=>r.status==='high')) return [];
   const r=byFit||maintenance;
   const relevance=byFit?(!action.direct||action.direct.includes(r.id)?3:2):1;
-  const reason=markerMap.get(r.id).name+' was '+r.record.value+' '+r.record.unit+' on '+r.record.date+'. '+(byFit?'The latest value is '+(r.status==='low'?'below':'above')+' its reference.':'The latest value is in range. This is a general habit.');
+  const reason=markerMap.get(r.id).name+' was '+formatValue(r.record)+' '+r.record.unit+(r.record.averageDays?' (7-day average, '+r.record.averageDays+'/7 days, '+r.record.averageStart+' to '+r.record.date+')':' on '+r.record.date)+'. '+(byFit?'The latest value is '+(r.status==='low'?'below':'above')+' its reference.':'The latest value is in range. This is a general habit.');
   return [{...action,relevance,reason}];
  }).sort((a,b)=>b.relevance-a.relevance||b.evidence-a.evidence);
 }
@@ -168,7 +211,7 @@ function reportProse(name,unit=''){
    || /\b(?:risk exceeds|absolute risk of|risk of .+ events|clinical interpretation|repeat testing|recommend(?:ed|ation)?|consult your|consistent with|may indicate)\b/i.test(s)
    || (/\b(?:risk|event|follow.up)\b/i.test(s)&&/^(?:years?|months?|weeks?)\.?$/i.test(unit));
 }
-const api={reportProse,markers,categories,actions,sources,methodology,assess,categoryResult,recommendations,matchMarker,acceptsUnit,latestByMarker};
+const api={summaryByMarker,formatValue,reportProse,markers,categories,actions,sources,methodology,assess,categoryResult,recommendations,matchMarker,acceptsUnit,latestByMarker};
 if(typeof window!=='undefined') window.VitalClinical=api;
 if(typeof module!=='undefined') module.exports=api;
 })();
