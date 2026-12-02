@@ -1,0 +1,14 @@
+alter table public.metric_samples add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists metric_samples_user_id_idx on public.metric_samples(user_id);
+alter table public.workouts add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists workouts_user_id_idx on public.workouts(user_id);
+alter table public.activity_splits add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists activity_splits_user_id_idx on public.activity_splits(user_id);
+alter table public.planned_workouts add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists planned_workouts_user_id_idx on public.planned_workouts(user_id);
+alter table public.raw_payloads add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists raw_payloads_user_id_idx on public.raw_payloads(user_id);
+alter table public.sync_runs add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists sync_runs_user_id_idx on public.sync_runs(user_id);
+alter table public.garmin_activities add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists garmin_activities_user_id_idx on public.garmin_activities(user_id);

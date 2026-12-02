@@ -1,0 +1,9 @@
+.account-bar { padding: 12px 24px; background: #edf4ee; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.account-bar [role=status] { flex: 1; }
+.auth-card { max-width: 440px; margin: 60px auto; padding: 28px; background: white; border: 1px solid #dce5df; border-radius: 20px; }
+.auth-card label { display: grid; gap: 8px; margin: 18px 0; }
+.auth-card input { padding: 12px; border: 1px solid #a4b5ab; border-radius: 8px; width: 100%; }
+.auth-card button, .account-bar button { padding: 10px 14px; border: 1px solid #829e8e; border-radius: 8px; cursor: pointer; }
+.auth-card button { margin: 6px 6px 6px 0; }
+.auth-card [role=status] { min-height: 24px; }
+[hidden] { display: none !important; }
