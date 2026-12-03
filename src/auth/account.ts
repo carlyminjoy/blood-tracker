@@ -4,7 +4,7 @@ import { SaveQueue, WorkspaceRepository, type Workspace } from './workspace';
 
 declare global {
   interface Window {
-    FormaAccount: { initialState: Workspace; save: (value: Workspace) => void };
+    FormaAccount: { garmin: (action: string, payload?: object) => Promise<any>; initialState: Workspace; save: (value: Workspace) => void };
   }
 }
 
@@ -75,7 +75,22 @@ async function openWorkspace(userId: string, email: string): Promise<void> {
     button('Download unsaved changes', downloadUnsaved),
     button('Sign out', () => { void signOut(); }));
   // Temporary adapter to the existing vanilla application; persistence lives in this module.
-  window.FormaAccount = { initialState: workspace, save: value => queue!.enqueue(value) };
+  let ticket = '';
+  async function garmin(action: string, payload?: object) {
+    const { data: { session } } = await client.auth.getSession();
+    if (!session || session.user.id !== userId || sessionChanged) throw Error('Sign in again to use Garmin.');
+    const response = await fetch(config.url + '/functions/v1/forma-garmin', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token, apikey: config.publishableKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload, ticket }),
+    });
+    const result = await response.json();
+    if (sessionChanged || activeUser !== userId) throw Error('Your account has changed.');
+    if (typeof result.ticket === 'string') ticket = result.ticket;
+    if (!response.ok) throw Object.assign(Error(result.error || 'Garmin request failed.'), {status:response.status});
+    return result;
+  }
+  window.FormaAccount = { garmin, initialState: workspace, save: value => queue!.enqueue(value) };
   await loadScript('app.js');
   profile.hidden = false;
 }
