@@ -43,12 +43,21 @@ async function garminRequest(path, auth, exchange = false, fetcher = fetch) {
   let response;
   try {
     response = await fetcher(HOST + path, {method: exchange ? 'POST' : 'GET', redirect: 'manual',
+      ...(exchange ? {body: new Uint8Array(0)} : {}),
       headers: {Authorization: auth, Accept: exchange ? '*/*' : 'application/json'}, signal: AbortSignal.timeout(30000)});
   } catch { throw new GarminError('Unable to reach Garmin. Please try again.'); }
   if (response.status >= 300 && response.status < 400) throw new GarminError('Garmin returned an unexpected redirect. Credentials were not forwarded.');
   if (response.status === 401 || response.status === 403) throw new GarminError('Garmin rejected the credential. Reconnect with a valid personal key.', 401);
   if (response.status === 429) throw new GarminError('Garmin rate limit reached. Please try again later.', 429);
-  if (!response.ok) throw new GarminError('Garmin could not complete this request.');
+  if (!response.ok) {
+    const stage = exchange ? 'key exchange' : 'reading download';
+    // Only record the operation and status. Provider bodies may contain credentials.
+    console.warn('Garmin upstream failure', stage, response.status);
+    const guidance = response.status >= 500 ? 'Try again in a few minutes.' :
+      response.status === 400 && exchange ? 'Copy the personal key again from Garmin Connect.' :
+      'Check your Garmin connection and try again.';
+    throw new GarminError('Garmin returned HTTP ' + response.status + ' during ' + stage + '. ' + guidance);
+  }
   if (response.status === 204) return null;
   const reader = response.body.getReader();
   const chunks = []; let size = 0;

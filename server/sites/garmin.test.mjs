@@ -66,3 +66,15 @@ test('Workers-compatible requests reject redirects without forwarding credential
   assert.equal(response.status,502);
   assert((await response.json()).error.includes('unexpected redirect'));
 });
+
+test('token exchange sends an explicit empty POST body and reports safe upstream status', async () => {
+  const result = await handleGarmin(request('connect',{key:'personal-test-key'}),env,async (_, options) => {
+    assert.equal(options.method,'POST');
+    assert.equal(options.body.byteLength,0);
+    return new Response('sensitive provider details',{status:503});
+  });
+  assert.equal(result.status,502);
+  const {error} = await result.json();
+  assert.match(error,/HTTP 503 during key exchange/);
+  assert.ok(!error.includes('sensitive'));
+});
