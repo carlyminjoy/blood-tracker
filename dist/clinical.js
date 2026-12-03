@@ -32,6 +32,30 @@ const categories=[
  {id:'nutrients',name:'Nutrient status',description:'Vitamins involved in bone health and blood cell formation.',markers:['vitaminD','b12','folate']},
  {id:'liver',name:'Liver health',description:'Enzymes used to investigate liver and biliary health.',markers:['alt','ggt','ast']}
 ];
+// Membership cross-checked against InsideTracker category input documentation,
+// 2026-11-27. These are coverage mappings, not their proprietary score model.
+sources.categoryCoverage={name:'InsideTracker · Published category inputs',url:'https://developer.insidetracker.com/docs/category-scores'};
+const coverage={
+ endurance:['ferritin','haemoglobin','lab:platelets','lab:mpv','lab:tibc','lab:iron','tsat','lab:rbc','lab:haematocrit','lab:mch','lab:mchc','lab:rdw','mcv','b12','vo2max'],
+ heart:['totalCholesterol','ldl','hdl','triglycerides','crp','lab:hscrp','lab:apob','lab:tsh','restingHR','vo2max'],
+ metabolic:['fastingGlucose','hba1c','ldl','hdl','triglycerides','alt','totalCholesterol','lab:apob','lab:insulin','lab:tsh','steps'],
+ recovery:['lab:magnesium','lab:rbcMagnesium','alt','ast','ggt','crp','lab:hscrp','lab:albumin','lab:ck','lab:sodium','lab:potassium','vitaminD','deepSleep','remSleep','sleep','hrv'],
+ hormones:['lab:shbg','lab:testosterone','lab:freeTestosterone','lab:dheas','lab:cortisol','vitaminD','lab:calcium','lab:magnesium','lab:rbcMagnesium','lab:insulin','lab:tsh','lab:progesterone','lab:oestradiol','restingHR'],
+ fitness:['b12','lab:testosterone','lab:freeTestosterone','lab:dheas','lab:cortisol','folate','lab:shbg','steps'],
+ inflammation:['crp','lab:hscrp','lab:wbc','ferritin','lab:neutrophils','lab:basophils','lab:eosinophils','lab:lymphocytes','lab:monocytes','vitaminD'],
+ sleepHealth:['fastingGlucose','hba1c','crp','lab:hscrp','lab:wbc','lab:magnesium','lab:rbcMagnesium','lab:testosterone','vitaminD','lab:cortisol','lab:insulin','sleep','remSleepPercent','deepSleepPercent','restingHR'],
+ cognition:['fastingGlucose','hba1c','lab:cortisol','folate','b12','lab:insulin','deepSleep','remSleep','sleep'],
+ gut:['fastingGlucose','hba1c','lab:cortisol','hdl','triglycerides','crp','lab:hscrp','deepSleep']
+};
+for(const [id,name,description] of [
+ ['hormones','Hormone balance','Hormone-related measurements; interpretation depends on sex, life stage, cycle and collection time.'],
+ ['fitness','Fitness','Blood markers and activity trends associated with exercise and energy.'],
+ ['inflammation','Inflammation','Inflammatory proteins and white blood cell measurements.'],
+ ['sleepHealth','Sleep','Sleep measurements alongside associated blood markers.'],
+ ['cognition','Cognition','Sleep and blood markers associated with brain and nerve health; not a cognitive assessment.'],
+ ['gut','Gut health','Associated metabolic and inflammatory markers; not a direct measurement of the microbiome.']
+])categories.push({id,name,description,markers:coverage[id]});
+for(const cat of categories)if(coverage[cat.id])cat.markers=coverage[cat.id];
 function marker(id,name,unit,aliases,description,otherUnits=[],kind='blood') {
  return {id,name,unit,aliases,description,otherUnits,kind,categories:categories.filter(c=>c.markers.includes(id)).map(c=>c.id)};
 }
@@ -59,16 +83,16 @@ const markers=[
  marker('restingHR','Resting heart rate','bpm',['RHR','Resting HR','Resting pulse'],'A wearable estimate that can shift with illness, sleep and other factors.',['beats/min'],'wearable')
 ];
 markers.push(marker("deepSleep","Deep sleep duration","h",["Deep sleep hours"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
-categories.find(c=>c.id==='recovery').markers.push("deepSleep");
+
 markers.at(-1).categories=['recovery'];
 markers.push(marker("remSleep","REM sleep duration","h",["REM sleep hours"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
-categories.find(c=>c.id==='recovery').markers.push("remSleep");
+
 markers.at(-1).categories=['recovery'];
 markers.push(marker("deepSleepPercent","Deep sleep proportion","%",["Deep sleep percent"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
-categories.find(c=>c.id==='recovery').markers.push("deepSleepPercent");
+
 markers.at(-1).categories=['recovery'];
 markers.push(marker("remSleepPercent","REM sleep proportion","%",["REM sleep percent"],'Device-estimated daily sleep stage; summaries use a seven-day average.',[],'wearable'));
-categories.find(c=>c.id==='recovery').markers.push("remSleepPercent");
+
 markers.at(-1).categories=['recovery'];
 const additionalMarkers=[
  ['platelets','Platelets','10^9/L',['Platelet count','PLT'],'Cells involved in blood clotting.'],
@@ -106,6 +130,19 @@ for(const [id,name,unit,aliases,description] of additionalMarkers)markers.push(m
 
 for(const [id,name,unit,aliases,description] of [["esr", "Erythrocyte sedimentation rate", "mm/hr", ["ESR"], "Rate of red-cell settling."], ["nonHdl", "Non-HDL cholesterol", "mmol/L", ["Non-HDL cholesterol*", "Non HDL cholesterol"], "Total cholesterol less HDL."], ["cholesterolRatio", "Total/HDL cholesterol ratio", "ratio", ["Total/HDL ratio"], "Ratio of total cholesterol to HDL."], ["chloride", "Chloride", "mmol/L", ["Cl"], "A blood electrolyte."], ["bicarbonate", "Bicarbonate", "mmol/L", ["HCO3", "Bicarb"], "A measure related to acid-base balance."], ["anionGap", "Anion gap", "mmol/L", ["Other Anions"], "A calculated electrolyte difference."], ["randomGlucose", "Random glucose", "mmol/L", ["Glucose random"], "Glucose without a fasting requirement."], ["urea", "Urea", "mmol/L", [], "A product of protein metabolism."], ["creatinine", "Creatinine", "\u00b5mol/L", ["Creat"], "Used to assess kidney filtration."], ["egfr", "eGFR", "mL/min", ["Estimated glomerular filtration rate"], "Estimated kidney filtration; preserve the reported unit."], ["urate", "Urate", "mmol/L", ["Uric Acid"], "A product of purine metabolism."], ["bilirubin", "Total bilirubin", "\u00b5mol/L", ["T.Bili", "Bilirubin"], "A breakdown product of haemoglobin."], ["alp", "Alkaline phosphatase", "U/L", ["Alk. Phos.", "ALP"], "An enzyme found in liver and bone."], ["ldh", "Lactate dehydrogenase", "U/L", ["LD", "LDH"], "An enzyme found in many tissues."], ["adjustedCalcium", "Adjusted calcium", "mmol/L", ["Adjusted for Albumin", "Corrected calcium"], "Calcium adjusted for albumin."], ["phosphate", "Phosphate", "mmol/L", ["Phos", "Phosphorus"], "An electrolyte involved in bone and energy metabolism."], ["totalProtein", "Total protein", "g/L", ["T.Prot"], "Combined circulating proteins."], ["globulin", "Globulin", "g/L", ["Globulins"], "A group of circulating proteins."], ["troponinIHsBeckman", "High-sensitivity troponin I (Beckman)", "ng/L", ["Troponin I hs-Beckman"], "Assay-specific cardiac troponin I; compare using the same method."]])markers.push(marker('lab:'+id,name,unit,aliases,description));
 for(const id of ['neutrophils','lymphocytes','monocytes','eosinophils','basophils'])markers.push(marker('lab:'+id+':percent',id[0].toUpperCase()+id.slice(1)+' percentage','%',[id+' percent'],'Percentage of white blood cells of this type.'));
+// Fill catalogue-only definitions while preserving the importer's additional markers.
+const exportedMarkers=typeof window!=='undefined'?window.FormaActionCatalogue?.markers:[];
+for(const definition of exportedMarkers||[]){
+ if(!markers.some(item=>item.id===definition.id)) markers.push(marker(definition.id,definition.name,definition.unit,definition.aliases||[],definition.description,definition.otherUnits||[],definition.kind));
+}
+for(const m of markers)m.categories=categories.filter(c=>c.markers.includes(m.id)).map(c=>c.id);
+// Merge repeated definitions without losing aliases used by older reports.
+const uniqueMarkers=new Map();
+for(const definition of markers){
+ const previous=uniqueMarkers.get(definition.id);
+ uniqueMarkers.set(definition.id,{...definition,aliases:[...new Set([...(previous?.aliases||[]),...(previous?[previous.name]:[]),...definition.aliases])]});
+}
+markers.splice(0,markers.length,...uniqueMarkers.values());
 const markerMap=new Map(markers.map(m=>[m.id,m]));
 const normName=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const names=new Map(markers.flatMap(m=>[m.id,m.name,...m.aliases].map(n=>[normName(n),m])));
@@ -132,12 +169,44 @@ const fallback={
  fastingGlucose:{low:3.0,high:5.4,key:'glucose'},sleep:{low:7,high:9,key:'sleep'}
 };
 const decisionThresholds={ferritin:{low:30,key:'iron'},tsat:{low:20,key:'iron'},vitaminD:{low:50,key:'vitaminD'}};
+// Marker-level policy: imported report intervals are retained only as provenance.
+// Reviewed 2026-11-27. Adult female is the existing workspace baseline where
+// RCPA requires sex-specific intervals; demographic selection is a future feature.
+sources.rcpaHarmonised={name:'RCPA · Harmonised adult reference interval',url:'https://www.rcpa.edu.au/Manuals/RCPA-Manual/General-Information/IG/Table-6-Harmonised-reference-intervals-for-chem'};
+sources.rcpaAlbumin={name:'RCPA · Albumin (age dependent)',url:rcpa+'/A/Albumin'};
+const harmonised=[
+ ['lab:sodium','mmol/L',135,145],['lab:potassium','mmol/L',3.5,5.2],
+ ['lab:chloride','mmol/L',95,110],['lab:bicarbonate','mmol/L',22,32],
+ ['lab:calcium','mmol/L',2.1,2.6],['lab:adjustedCalcium','mmol/L',2.1,2.6],
+ ['lab:phosphate','mmol/L',0.75,1.5],['lab:magnesium','mmol/L',0.7,1.1],
+ ['lab:ldh','U/L',120,250],['lab:alp','U/L',30,110],
+ ['lab:totalProtein','g/L',60,80],['lab:bilirubin','umol/L',1,20],
+ ['lab:creatinine','umol/L',45,90,'adult female, 19–59 years'],
+ ['lab:ck','U/L',30,150,'adult female'],
+ ['alt','U/L',5,35,'adult female; method without pyridoxal phosphate'],
+ ['ast','U/L',5,30,'adult female; method without pyridoxal phosphate'],
+ ['ggt','U/L',5,35,'adult female']
+];
+for(const [id,unit,low,high,context] of harmonised)fallback[id]={unit,low,high,context,key:'rcpaHarmonised'};
+fallback['lab:albumin']={unit:'g/L',low:32,high:45,key:'rcpaAlbumin'};
+sources.rcpaUrea={name:'RCPA · Adult urea (age and sex dependent)',url:rcpa+'/U/Urea'};
+sources.rcpaTSH={name:'RCPA · TSH (laboratory variation applies)',url:rcpa+'/T/Thyroid-stimulating-hormone'};
+fallback['lab:urea']={unit:'mmol/L',low:3,high:10,key:'rcpaUrea'};
+fallback['lab:tsh']={unit:'mIU/L',low:0.4,high:4,key:'rcpaTSH'};
+sources.rcpaDifferential={name:'RCPA · Adult differential count guide',url:'https://www.rcpa.edu.au/Manuals/RCPA-Manual/General-Information/IG/Table-4-Reference-intervals-for-leucocyte-differ'};
+for(const [id,low,high] of [['neutrophils',2,7.5],['lymphocytes',1.5,4],['monocytes',0.2,0.8],['eosinophils',0.04,0.4],['basophils',null,0.1]]){
+ fallback['lab:'+id]={unit:'10^9/L',low,high,highExclusive:id==='basophils',key:'rcpaDifferential'};
+}
 const valueOf=raw=>raw!==null && raw!==undefined && typeof raw!=='boolean' && String(raw).trim()!=='' && Number.isFinite(Number(raw))?Number(raw):null;
 const unscored=(label,range='—',source='Reporting laboratory',sourceKey='lab',status='unknown')=>({status,label,range,source,sourceKey,scored:false});
 function assess(r){
  if(!r) return unscored('No result','—','',null);
- const m=markerMap.get(r.marker),v=valueOf(r.value);
- if(!m||v===null||v<0||!acceptsUnit(m.id,r.unit)) return unscored('Check value or unit');
+ const definition=markerMap.get(r.marker),policy=fallback[r.marker];
+ const m=definition||(policy?{id:r.marker,unit:policy.unit,kind:'blood'}:null),v=valueOf(r.value);
+ if(!m)return unscored('Not assessed','No standard range configured','Marker catalogue',null);
+ if(v===null||v<0||!(definition?acceptsUnit(m.id,r.unit):normalUnit(m.unit)===normalUnit(r.unit))) return unscored('Check value or unit');
+ // Always assess against the catalogue, never the interval on an individual test.
+ if(m.kind!=='wearable')r={...r,low:null,high:null,lowExclusive:false,highExclusive:false};
  if(m.id==='sleep' && v>24) return unscored('Check sleep duration','—','',null);
  if(m.kind==='wearable'&&m.id!=='sleep') return unscored('Trend only','Personal trend',m.id==='hrv'?sources.hrv.name:'Wearable data',m.id==='hrv'?'hrv':null,'context');
  const qualified=(r.qualifier&&r.qualifier!=='=')||(r.comparator&&r.comparator!=='=');
@@ -207,10 +276,11 @@ function categoryResult(id,records,endDate){
 }
 const methodology={
  category:'A category score is the percentage of its scorable latest measurements within their displayed ranges. Sleep and heart-rate metrics use seven-day daily averages ending today in Brisbane, excluding missing days. Each marker has equal weight. Missing and trend-only values are excluded. Results may have different collection dates. The score is a descriptive summary and has no validated clinical or performance interpretation.',
- ranges:'Use the interval and unit on the original report first. When a report omits its range, Forma uses a cited adult reference interval, population screening comparator or decision threshold. Sex-specific comparisons in this personal workspace use adult female values. Lipid screening limits do not establish individual treatment targets. Unmatched units or missing intervals stay unscored. A single decision threshold only flags results in the direction it supports. Sleep guidance applies to adults aged 18–64.',
+ ranges:'Every marker uses one centrally defined comparison across all dates, charts and category scores. RCPA harmonised adult intervals take precedence where available; other cited comparators and one-sided decision thresholds are labelled by source. Imported laboratory ranges are retained as source metadata and do not change the comparison. Sex-specific comparisons currently use the adult female baseline; age and sex personalisation is not yet implemented. Assay-dependent or unconfigured markers remain unscored. Lipid comparators are not individual treatment targets. A decision threshold only flags the direction it supports. Sleep guidance applies to adults aged 18–64.',
  relevance:'3/3 means the latest marker directly matches the action, 2/3 means the link is indirect, and 1/3 means a general habit associated with an in-range marker. Relevance is an app rule about fit to a measurement.',
  evidence:'3/3 means pooled randomised evidence directly supports the stated outcome. 2/3 means practice guidance or indirect intervention evidence. 1/3 means limited evidence or low-certainty guidance. Evidence scores are editorial, distinct from formal GRADE certainty and clinical urgency.'
 };
+sources.heartDiet={name:'Heart Foundation · Managing cholesterol',url:'https://www.heartfoundation.org.au/healthy-living/keeping-your-heart-healthy'};
 const actions=[
  {id:'iron-followup',category:'endurance',title:'Review your iron studies',description:'Bring the full blood count and iron panel to your GP. Ask what might explain the result and whether follow-up is needed before starting iron.',targets:['ferritin','tsat','haemoglobin','mcv'],directions:['low','high'],evidence:2,evidenceNote:'Australian clinical guidance advises interpreting iron studies and haemoglobin together and investigating the cause of abnormal results.',sources:['iron','ais']},
  {id:'iron-food',category:'endurance',title:'Pair plant iron with vitamin C',description:'Try lentils with capsicum, or iron-fortified cereal with kiwi. This meal pairing helps absorb plant iron. A low ferritin result also warrants a review of the cause.',targets:['ferritin','tsat'],directions:['low'],maintenance:true,evidence:2,evidenceNote:'Australian guidance supports the absorption mechanism. A change in an individual ferritin result depends on the cause of iron loss and overall intake.',sources:['ironDiet','ironC','ais']},
@@ -244,7 +314,7 @@ function reportProse(name,unit=''){
  return /\b(?:reported|collected|printed|requested|birth|DOB|provider|address|accession|medicare|telephone|patient name|lab no|specimen no)\b/i.test(s)
    || /\b(?:female|male)\b.*\b(?:years?|yrs?)\b/i.test(s)
    || /\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/.test(s)
-   || /\b(?:can identify|risk subgroup|risk exceeds|absolute risk of|risk of .+ events|clinical interpretation|repeat testing|recommend(?:ed|ation)?|consult your|consistent with|may indicate)\b/i.test(s)
+   || /\b(?:can identify|risk subgroup|risk exceeds|absolute risk of|risk of .+ events|clinical interpretation|repeat testing|recommend(?:ed|ation)?|consult your|consistent with|may indicate|present at ferritin levels up to)\b/i.test(s)
    || (/\b(?:risk|event|follow.up)\b/i.test(s)&&/^(?:years?|months?|weeks?)\.?$/i.test(unit));
 }
 const api={summaryByMarker,formatValue,reportProse,markers,categories,actions,sources,methodology,assess,categoryResult,recommendations,matchMarker,acceptsUnit,latestByMarker};

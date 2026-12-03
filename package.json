@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc",
-    "test": "node --test tests/auth.test.cjs && node tests/biomarker-import.cjs && node tests/wearable-averages.cjs"
+    "test": "node --test tests/auth.test.cjs && node tests/biomarker-import.cjs && node tests/wearable-averages.cjs && node --test tests/action-catalogue.test.mjs && node --test server/sites/garmin.test.mjs"
   },
   "keywords": [],
   "author": "",

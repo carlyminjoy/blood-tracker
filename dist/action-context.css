@@ -1,0 +1,4 @@
+.context-field{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line,#dce5df)}
+.context-field span{flex:1}.context-field small{display:block;color:#53685e;margin-top:.25rem}
+.context-field select{font:inherit;min-width:7rem;padding:.6rem;border:1px solid #819b8f;border-radius:.5rem;background:white;color:#203e32}
+.ratings b{white-space:nowrap}.tabs{flex-wrap:wrap}

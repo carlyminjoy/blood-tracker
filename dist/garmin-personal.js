@@ -32,7 +32,7 @@
       <p class="sub">Sync sleep, overnight HRV, daily steps and resting heart rate into your personal workspace.</p>
       <p><a href="https://developer.garmin.com/gc-developer-program/personal/personal-api/" target="_blank" rel="noopener noreferrer">Create a personal key in Garmin Connect</a></p>
       <form><label>Personal API key <input type="password" name="key" autocomplete="off" required maxlength="4096" class="search"></label>
-      <p class="note">Your key is exchanged for a token on the local server. The token is kept in memory for up to 8 hours. Reconnect after restarting the server.</p>
+      <p class="note">Your key is exchanged securely with Garmin. The hosted app keeps an encrypted session for up to 8 hours. Reconnect when the session expires.</p>
       <button class="btn" type="submit">Connect</button></form>
       <div class="detail-actions"><label>Recent history <select class="search" id="garmin-days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="28">28 days</option></select></label>
       <button class="btn" data-sync disabled>Sync now</button><button class="soft" data-disconnect disabled>Disconnect</button></div>

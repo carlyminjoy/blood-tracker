@@ -27,4 +27,4 @@ const paths={
  "lock": "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3",
  "chart": "M3 3v17h18M6 15l4-5 3 2 6-7"
 };
-function icon(n,size=19){return '<svg class="ico" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||'')+'"/></svg>'}
+function icon(n,size=19){return '<svg class="ico" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.chart)+'"/></svg>'}

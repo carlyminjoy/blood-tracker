@@ -38,6 +38,7 @@
         if (total>0 && total<=86400) row.sleepHours=total/3600;
       }
     }
+    set('vo2max',['vo2max','vo2maxvalue'],1,150);
     for (const stage of ['deep','rem']) {
       set(stage+'SleepHours',[stage+'sleephours'],0,24);
       if(row[stage+'SleepHours']==null)set(stage+'SleepHours',[stage+'sleepseconds',stage+'sleeptimeinseconds'],0,86400,3600);
@@ -183,3 +184,4 @@
     dlg.showModal();
   };
 })();
+
